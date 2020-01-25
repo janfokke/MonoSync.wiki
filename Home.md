@@ -14,10 +14,3 @@
 # Samples
 [Tweening game](https://github.com/janfokke/MonoSync/tree/master/samples/Tweening)
 
-***
-
-Synchronize custom types
-
-Interpolation
-
-
