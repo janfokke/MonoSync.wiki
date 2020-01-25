@@ -60,10 +60,10 @@ _targetSettings.TypeEncoder = typeEncoder;
 
 ### Step 7
 Create a SyncSourceRoot Server-side
-
+```csharp
 var sourceGameWorld = new TestGameWorld();
 var syncSourceRoot = new SyncSourceRoot(sourceGameWorld, _sourceSettings);
-
+```
 ### Step 8
 Initial Synchronization to new Clients
 ```csharp
