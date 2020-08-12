@@ -1,73 +1,61 @@
-### Step 1 
+##  Step 1 Installation
+
+### Via Git
 Add this repository as a submodule:
 
 `git submodule add https://github.com/janfokke/MonoSync.git`
 
 `git submodule update --init`
 
-### Step 2
 add a reference to `MonoSync.csproj`
 
-### Step 4 (Optional but recommended)
+### Via Nuget
+`Install-Package MonoSync`
+
+## Step 2 (Optional but recommended)
 Install  [Fody/PropertyChanged](https://github.com/Fody/PropertyChanged) 
 
 MonoSync tracks changed, using the `INotifyPropertyChanged.PropertyChanged` event.
 And [Fody/PropertyChanged](https://github.com/Fody/PropertyChanged) automatically injects code which raises the PropertyChanged event, into property setters of classes which implement INotifyPropertyChanged.
 
-### Step 5
-Add synchronization Attributes to your Entities/GameWorld
+## Step 3
+Add Attributes to your Entities/GameWorld
 
 ```csharp
+[Synchronizable]
 [AddINotifyPropertyChangedInterface]
 internal class TestGameWorld
 {
-    [Sync]
+    [Synchronize]
     public ObservableDictionary<string, TestPlayer> Players { get; set; } =
         new ObservableDictionary<string, TestPlayer>();
 
-    [Sync] 
+    [Synchronize] 
     public int RandomIntProperty { get; set; }
 }
 
+[Synchronizable]
 [AddINotifyPropertyChangedInterface]
 internal class TestPlayer
 {
-    [Sync] 
+    [Synchronize]
     public int Level { get; set; }
 
-    [Sync] 
+    [Synchronize]
     public int Health { get; set; }
 }
 ```
 
-### Step 6
-Register the Type id's that should be used for Synchronization
-
-```csharp
-var typeEncoder = new TypeEncoder();
-typeEncoder.RegisterType<TestGameWorld>(StartingIndexNonReservedTypes);
-typeEncoder.RegisterType<TestPlayer>(StartingIndexNonReservedTypes + 1);
-
-// Server-side
-_sourceSettings = SyncSourceSettings.Default;
-_sourceSettings.TypeEncoder = typeEncoder;
-
-// Client-side
-_targetSettings = SyncTargetSettings.Default;
-_targetSettings.TypeEncoder = typeEncoder;
-```
-(`StartingIndexNonReservedTypes` is located at `MonoSync.TypeEncoder.ReservedIdentifiers`)
-
-### Step 7
+## Step 4
 Create a SyncSourceRoot Server-side
 ```csharp
 var sourceGameWorld = new TestGameWorld();
-var syncSourceRoot = new SyncSourceRoot(sourceGameWorld, _sourceSettings);
+var sourceSynchronizerRoot = new SourceSynchronizerRoot(sourceGameWorld );
 ```
-### Step 8
+## Step 5
 Initial Synchronization to new Clients
 ```csharp
-using (var writeSession = syncSourceRoot.BeginWrite())
+using (var writeSession = sourceSynchronizerRoot.BeginWrite())
 {
     byte[] fullSynchronization = writeSession.WriteFull();
 
@@ -82,18 +70,18 @@ using (var writeSession = syncSourceRoot.BeginWrite())
 }
 ```
 
-### Step 9
+## Step 6
 Receive initial world data Client-Side and create a new `SyncTargetRoot`
 ```csharp
-var syncTargetRoot =  new SyncTargetRoot<TestGameWorld>(fullSynchronization, _targetSettings);
+var targetSynchronizerRoot = new TargetSynchronizerRoot<TestGameWorld>(fullSynchronization);
 ```
 
-### Step 10
+## Step 7
 Write changes Server-Side
 ```csharp
-using (var writeSession = syncSourceRoot.BeginWrite())
+using (var writeSession = sourceSynchronizerRoot.BeginWrite())
 {
-    // Sync new clients here (See step 8)
+    // Sync new clients here (See step 5)
     // ...
     // ...
 
@@ -106,8 +94,10 @@ using (var writeSession = syncSourceRoot.BeginWrite())
 }
 ```
 
-### Step 11
-Write changes client-side
+## Step 8
+Read changes client-side
 ```csharp
-syncTargetRoot.Read(changesSynchronization);
+targetSynchronizerRoot.Read(changesSynchronization);
 ```
+
+Example project: https://github.com/janfokke/MonoSync/tree/master/samples/Tweening
